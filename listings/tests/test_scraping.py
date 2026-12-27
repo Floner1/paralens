@@ -1131,7 +1131,7 @@ class SweepZeroSeenGuardTests(TestCase):
         self.assertTrue(live.is_active)
 
 
-BOT_UA = "SaiPriceBot/1.0 (+https://github.com/Floner1/saiprice)"
+BOT_UA = "ParalensBot/1.0 (+https://github.com/Floner1/paralens)"
 
 
 def _sent(status_code=200, url="https://alonhadat.com.vn/x-1.html", headers=None):

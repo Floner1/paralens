@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 session = requests.Session()
 session.headers.update(
     {
-        "User-Agent": "SaiPriceBot/1.0 (+https://github.com/Floner1/saiprice)",
+        "User-Agent": "ParalensBot/1.0 (+https://github.com/Floner1/paralens)",
         "Accept-Language": "vi-VN,vi;q=0.9,en-US;q=0.8,en;q=0.7",
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
     }

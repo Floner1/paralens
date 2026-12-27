@@ -1,4 +1,4 @@
-# SaiPrice
+# Paralens
 
 A pricing-transparency pipeline for the Ho Chi Minh City residential property market. It scrapes public listings, stores them in Postgres, tracks price changes over time, estimates a typical asking price for apartments and villas with a random forest model trained on other listings' asking prices, and serves the results through a Django REST API and a server-rendered dashboard.
 
@@ -50,7 +50,7 @@ In development. Build started July 2026.
 - The delist sweep skips any run where a search page failed. So `is_active` can be stale, and some listings shown as active may have been taken down.
 - homedy.com is scraped for apartments for sale only, first 10 search pages. Those rows feed the `/districts/` medians. They never appear on the listing pages or the API, and they never delist.
 - `/listings/` leaves land out by default. Ticking Land in the type filter shows it. The landing page counts include land.
-- "New listings this week" on the landing page counts listings first seen in the last 7 days and at least one day after the first listing of their property type, which keeps a type's first crawl out of the count. It goes by when SaiPrice first saw a listing, not when it was posted. An older listing that earlier crawls missed counts as new when it turns up, and so does the backlog when a type comes back after a break.
+- "New listings this week" on the landing page counts listings first seen in the last 7 days and at least one day after the first listing of their property type, which keeps a type's first crawl out of the count. It goes by when Paralens first saw a listing, not when it was posted. An older listing that earlier crawls missed counts as new when it turns up, and so does the backlog when a type comes back after a break.
 - Listings are matched on source and id only, so the same flat posted twice appears as separate rows. The `/districts/` medians count rows with the same price, area and district once.
 - homedy posted dates are approximate. They come from text like "2 ngày trước" (2 days ago), so a "2 tuần trước" listing is dated 14 days back.
 - The weekly trend on `/districts/` counts each alonhadat apartment once, in the week it was first seen, at its first price per m². About 70 new apartments a week came in across the city (measured 21/12/2026), so most districts rarely reach the 10 listings a point needs. Only districts with 4 such weeks get a line. A week with fewer than 4 good crawl days is hidden, and the week after it includes listings first seen in the gap. The All districts line pools every district, so a week heavy in cheap outer districts reads lower with no price moving.
@@ -111,7 +111,7 @@ There are no user accounts, so the Django admin is the only login. The pages and
 
 The admin path comes from the `ADMIN_URL` environment variable and defaults to `admin/`. Give it a trailing slash and no leading slash, like `your-admin-path/`. Render sets it, which moves the live admin off the default path.
 
-Public pages show no agent name and no phone number. SaiPrice does not store agent names or phone numbers.
+Public pages show no agent name and no phone number. Paralens does not store agent names or phone numbers.
 
 ## Tech stack
 
@@ -126,8 +126,8 @@ Public pages show no agent name and no phone number. SaiPrice does not store age
 Requires Python 3.13 and PostgreSQL.
 
 ```bash
-git clone https://github.com/Floner1/saiprice.git
-cd saiprice
+git clone https://github.com/Floner1/paralens.git
+cd paralens
 python -m venv venv
 venv\Scripts\activate      # Windows
 # source venv/bin/activate  # macOS/Linux
@@ -137,7 +137,7 @@ pip install -r requirements.txt
 Create the database:
 
 ```bash
-psql -U postgres -c "CREATE DATABASE saiprice;"
+psql -U postgres -c "CREATE DATABASE paralens;"
 ```
 
 Copy `.env.example` to `.env` (gitignored) in the project root and fill it in:
@@ -197,10 +197,10 @@ Windows Task Scheduler runs it on a local schedule. The schedule lives in Task S
 
 ## Contributing and contact
 
-Contributions come by fork and pull request. [CONTRIBUTING.md](CONTRIBUTING.md) has the rules, including the ones on live scraping and on `model.pkl`. Support: saipricesupport@gmail.com, the address shown in the site footer.
+Contributions come by fork and pull request. [CONTRIBUTING.md](CONTRIBUTING.md) has the rules, including the ones on live scraping and on `model.pkl`. Support: paralenssupport@gmail.com, the address shown in the site footer.
 
 ## License
 
 The code is under the [MIT License](LICENSE).
 
-The license does not cover the SaiPrice name and logo, or the saved third-party pages in `testdata/`. The Inter font keeps its own license, in [assets/fonts/OFL.txt](assets/fonts/OFL.txt).
+The license does not cover the Paralens name and logo, or the saved third-party pages in `testdata/`. The Inter font keeps its own license, in [assets/fonts/OFL.txt](assets/fonts/OFL.txt).

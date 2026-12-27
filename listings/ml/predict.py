@@ -56,7 +56,7 @@ if __name__ == "__main__":  # python -m listings.ml.predict
     import django
     import pandas as pd
 
-    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "saiprice.settings")
+    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "paralens.settings")
     django.setup()
 
     bundle = load()
