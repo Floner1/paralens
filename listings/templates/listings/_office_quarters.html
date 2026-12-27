@@ -4,7 +4,7 @@
   <h2 class="text-xl mb-1">Rent by quarter</h2>
   <p class="text-base text-muted mb-3">
     Median asking rent by grade, in USD per m² per month. Each quarter uses the
-    last rent SaiPrice saw for each building by the end of that quarter, and
+    last rent Paralens saw for each building by the end of that quarter, and
     the grade the building has now. A grade with under {{ min_summary_n }}
     priced buildings shows the count and no median.
   </p>
@@ -37,11 +37,11 @@
   <p class="text-base text-muted mb-2">This is the first quarter with data, so there is nothing to compare{% if quarters|length == 1 %} yet{% endif %}.</p>
   {% else %}
   <p class="text-base text-muted mb-2">
-    Up, down and same compare each building with the last rent SaiPrice saw for
+    Up, down and same compare each building with the last rent Paralens saw for
     it by the end of {{ q.previous }}, and count only buildings with a rent in
     both quarters. The average change includes the rents that stayed the same.
   </p>
-  <p class="text-base text-muted mb-2">{{ q.first_seen }} building{{ q.first_seen|pluralize }} first seen by SaiPrice</p>
+  <p class="text-base text-muted mb-2">{{ q.first_seen }} building{{ q.first_seen|pluralize }} first seen by Paralens</p>
   {% if q.not_seen %}
   <p class="text-base text-muted mb-2">
     {{ q.not_seen }} building{{ q.not_seen|pluralize }} not seen in this quarter. Up, down and
@@ -88,7 +88,7 @@
   </div>
   {% endfor %}
   <p class="text-base text-muted mt-2">
-    SaiPrice does not check whether a building has left the source, so a
+    Paralens does not check whether a building has left the source, so a
     building that left keeps its last rent here.
   </p>
 </section>

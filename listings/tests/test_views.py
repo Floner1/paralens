@@ -272,7 +272,7 @@ class DashboardListingDetailTests(TestCase):
         _with_history(listing, None, None, 8_000_000_000)
 
         html = self.client.get(f"/listing/{listing.pk}/").content.decode()
-        self.assertIn("First seen by SaiPrice</dt><dd>01/12/2026</dd>", html)
+        self.assertIn("First seen by Paralens</dt><dd>01/12/2026</dd>", html)
 
     def test_null_district_renders_a_dash(self):
         listing = _make_listing(
@@ -964,7 +964,7 @@ class MainNavTests(TestCase):
                 self.assertEqual(
                     [(re.search(r'href="([^"]*)"', attrs).group(1), label)
                      for attrs, label in links],
-                    [("/", "SaiPrice"), ("/listings/", "Residential"),
+                    [("/", "Paralens"), ("/listings/", "Residential"),
                      ("/districts/", "Districts"), ("/offices/", "Offices"),
                      ("/health/", "Health")],
                 )
@@ -1356,7 +1356,7 @@ class SmallPaginationBarTests(TestCase):
 
 
 class FooterAndLegalPagesTests(TestCase):
-    FOOTER_LINKS = ('href="/terms/"', 'href="/privacy/"', 'href="mailto:saipricesupport@gmail.com"')
+    FOOTER_LINKS = ('href="/terms/"', 'href="/privacy/"', 'href="mailto:paralenssupport@gmail.com"')
 
     def test_legal_pages_render_for_anonymous_visitors_inside_base(self):
         for path, h1 in (("/terms/", "Terms and Conditions"), ("/privacy/", "Privacy Policy")):

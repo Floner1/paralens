@@ -402,7 +402,7 @@ class OfficeDashboardViewTests(TestCase):
         self.assertIn("Q4 2026, not finished yet. Data up to 05/11/2026.", html)
         self.assertIn("nothing to compare yet", html)
         self.assertIn('<option value="Q4 2026" selected>Q4 2026</option>', html)
-        self.assertNotIn("first seen by SaiPrice", html)
+        self.assertNotIn("first seen by Paralens", html)
 
     def _shown_and_hidden(self, html):
         """The per-quarter blocks as {label: html}, split by whether the page hides them."""
@@ -431,7 +431,7 @@ class OfficeDashboardViewTests(TestCase):
             '<option value="Q4 2026">Q4 2026</option>',
             html,
         )
-        self.assertIn("0 buildings first seen by SaiPrice", html)
+        self.assertIn("0 buildings first seen by Paralens", html)
         for cell in ("1.0 (10.0%)", "5.0 (25.0%)", "-7.5%"):
             self.assertIn(f">{cell}<", html)
         self.assertNotIn("nothing to compare yet", html)
@@ -536,7 +536,7 @@ class OfficeDashboardViewTests(TestCase):
         OfficeSighting.objects.create(building=OfficeBuilding.objects.get(source_id="1"), quarter=Q1)
         shown, _ = self._shown_and_hidden(self._quarters_html(MAY, quarter="Q1 2027"))
         self.assertIn("1 building not seen in this quarter", shown["Q1 2027"])
-        self.assertIn("the last rent SaiPrice saw for it by the end of Q4 2026", shown["Q1 2027"])
+        self.assertIn("the last rent Paralens saw for it by the end of Q4 2026", shown["Q1 2027"])
 
     def test_the_page_says_how_many_buildings_were_not_seen_this_quarter(self):
         self._two_quarters()

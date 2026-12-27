@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load listing_extras %}
 
-{% block title %}SaiPrice · {{ listing.title }}{% endblock %}
+{% block title %}Paralens · {{ listing.title }}{% endblock %}
 
 {% block content %}
   <div class="py-4 lg:px-16 lg:py-10 xl:px-32 2xl:px-48">
@@ -29,7 +29,7 @@
     <div class="flex justify-between border-b border-line py-3"><dt class="text-muted">Ward</dt><dd>{{ listing.ward|default:"-" }}</dd></div>
     <div class="flex justify-between gap-6 border-b border-line py-3"><dt class="shrink-0 text-muted">Address</dt><dd class="text-right"{% if listing.address_raw %} lang="vi"{% endif %}>{{ listing.address_raw|default:"-" }}</dd></div>
     <div class="flex justify-between border-b border-line py-3"><dt class="text-muted">Posted or refreshed</dt><dd>{{ listing.posted_date|date:"d/m/Y"|default:"-" }}</dd></div>
-    <div class="flex justify-between border-b border-line py-3"><dt class="text-muted">First seen by SaiPrice</dt><dd>{{ listing.scraped_at|date:"d/m/Y" }}</dd></div>
+    <div class="flex justify-between border-b border-line py-3"><dt class="text-muted">First seen by Paralens</dt><dd>{{ listing.scraped_at|date:"d/m/Y" }}</dd></div>
     <div class="flex justify-between border-b border-line py-3"><dt class="text-muted">Days since posted or refreshed</dt><dd>{{ listing.days_on_market|default_if_none:"-" }}</dd></div>
     <div class="flex justify-between border-b border-line py-3"><dt class="text-muted">Photos</dt><dd>{% if listing.images is not None %}{{ listing.images|length }}{% else %}-{% endif %}</dd></div>
     <div class="flex justify-between border-b border-line py-3"><dt class="text-muted">Source</dt><dd><a class="text-accent" href="{{ listing.url }}" rel="nofollow noopener">{{ listing.source_site }} ↗</a></dd></div>

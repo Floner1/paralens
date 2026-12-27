@@ -1,16 +1,16 @@
 {% extends "base.html" %}
 {% load listing_extras %}
-{% block title %}SaiPrice · Ho Chi Minh City asking prices and typical asking prices{% endblock %}
-{% block description %}SaiPrice puts the asking price of a Ho Chi Minh City apartment next to the typical asking price for its size and district, so you can see what deserves a closer look.{% endblock %}
+{% block title %}Paralens · Ho Chi Minh City asking prices and typical asking prices{% endblock %}
+{% block description %}Paralens puts the asking price of a Ho Chi Minh City apartment next to the typical asking price for its size and district, so you can see what deserves a closer look.{% endblock %}
 
 {% block hero %}
 <section id="hero" class="bg-ink text-card">
   <div class="mx-auto max-w-2xl px-4 py-12 lg:max-w-none lg:px-8 lg:py-24">
     <div>
       <h1 class="text-4xl text-balance sm:text-5xl lg:text-6xl">Ho Chi Minh City property prices deserve a clearer picture.</h1>
-      <p class="mt-5 max-w-prose text-xl text-line lg:text-2xl">SaiPrice puts the asking price of a Ho Chi Minh City apartment next to the typical asking price for its size and district, so you can see what deserves a closer look.</p>
+      <p class="mt-5 max-w-prose text-xl text-line lg:text-2xl">Paralens puts the asking price of a Ho Chi Minh City apartment next to the typical asking price for its size and district, so you can see what deserves a closer look.</p>
       <p class="mt-8 flex flex-wrap items-center gap-x-8 gap-y-2">
-        <a href="{% url 'listing-list' %}" class="inline-flex rounded-sp-sm bg-card px-6 py-4 text-lg font-medium text-ink transition-colors duration-300 hover:bg-line focus-visible:outline-card motion-reduce:transition-none">Explore SaiPrice</a>
+        <a href="{% url 'listing-list' %}" class="inline-flex rounded-sp-sm bg-card px-6 py-4 text-lg font-medium text-ink transition-colors duration-300 hover:bg-line focus-visible:outline-card motion-reduce:transition-none">Explore Paralens</a>
         <a href="#how-it-works" data-scroll class="relative py-4 text-lg font-medium after:absolute after:bottom-2 after:left-0 after:h-0.5 after:w-full after:will-change-transform after:origin-left after:bg-current after:transition-transform after:duration-500 after:ease-out motion-reduce:after:transition-none after:scale-x-0 hover:after:scale-x-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-card">How it works</a>
       </p>
     </div>
@@ -60,7 +60,7 @@
             <p class="text-base text-muted">Asking price</p>
             <p class="text-2xl font-semibold">{{ tour.price_display }}</p>
           </div>
-          {% include "listings/_tour_note.html" with text="The price the seller or agent asks, copied from the source site. It is not a sale price. SaiPrice has no sale prices." %}
+          {% include "listings/_tour_note.html" with text="The price the seller or agent asks, copied from the source site. It is not a sale price. Paralens has no sale prices." %}
         </div>
         <div class="lg:grid lg:grid-cols-2 lg:items-center lg:gap-12">
           <div>
@@ -86,7 +86,7 @@
         <div class="lg:grid lg:grid-cols-2 lg:items-center lg:gap-12">
           <dl class="text-lg">
             {% with days=tour.days_on_market %}{% if days is not None %}<div class="flex justify-between border-b border-line py-3"><dt class="text-muted">Days since posted or refreshed</dt><dd>{{ days }}</dd></div>{% endif %}{% endwith %}
-            <div class="flex justify-between border-b border-line py-3"><dt class="text-muted">First seen by SaiPrice</dt><dd>{{ tour.scraped_at|date:"d/m/Y" }}</dd></div>
+            <div class="flex justify-between border-b border-line py-3"><dt class="text-muted">First seen by Paralens</dt><dd>{{ tour.scraped_at|date:"d/m/Y" }}</dd></div>
             <div class="flex justify-between border-b border-line py-3"><dt class="text-muted">Source</dt><dd><a class="text-accent" href="{{ tour.url }}" rel="nofollow noopener">{{ tour.source_site }} ↗</a></dd></div>
           </dl>
           {% include "listings/_tour_note.html" with text="The source can reset the posted date when an agent refreshes a listing, so this can understate how long it has been up. The link opens the original page." %}
@@ -180,10 +180,10 @@
   <h2 class="mb-6 border-b-2 border-ink pb-3 text-xl">Data and method</h2>
   <div class="lg:grid lg:grid-cols-2 lg:gap-12">
     <div class="max-w-prose space-y-3 text-base">
-      <p>An asking price is the price a seller or agent puts on a public listing. SaiPrice has no sale prices.</p>
+      <p>An asking price is the price a seller or agent puts on a public listing. Paralens has no sale prices.</p>
       <p>A scraper on one local machine collects listings on a schedule. This site reads a copy of that database.{% if last_updated %} Last updated {{ updated }}.{% endif %}</p>
       <p>A listing counts as active until a crawl marks it delisted. That check rarely runs, so some listings may have left the market. Days the machine is off leave gaps.</p>
-      <p>The code is public on <a href="https://github.com/Floner1/saiprice" class="text-accent underline">GitHub</a>.</p>
+      <p>The code is public on <a href="https://github.com/Floner1/paralens" class="text-accent underline">GitHub</a>.</p>
     </div>
     <dl class="mt-6 text-base lg:mt-0">
       <div class="flex justify-between gap-6 border-b border-line py-3"><dt class="text-muted">Listings and flags</dt><dd class="text-right"><a href="https://alonhadat.com.vn/" class="text-accent transition-colors duration-300 hover:text-ink motion-reduce:transition-none" target="_blank" rel="noopener noreferrer">alonhadat.com.vn</a></dd></div>

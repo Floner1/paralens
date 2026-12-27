@@ -86,14 +86,14 @@ class LandingPageTests(TestCase):
         self.assertContains(response, "Ho Chi Minh City property prices deserve a clearer picture.")
         self.assertContains(
             response,
-            "SaiPrice puts the asking price of a Ho Chi Minh City apartment next to the "
+            "Paralens puts the asking price of a Ho Chi Minh City apartment next to the "
             "typical asking price for its size and district, so you can see what deserves a closer look.",
         )
         self.assertEqual(response.content.decode().count("<h1"), 1)
 
     def test_primary_button_goes_to_listings_and_secondary_jumps_on_page(self):
         html = self.client.get("/").content.decode()
-        self.assertRegex(html, r'<a href="/listings/"[^>]*>(<span[^>]*>)?Explore SaiPrice')
+        self.assertRegex(html, r'<a href="/listings/"[^>]*>(<span[^>]*>)?Explore Paralens')
         self.assertRegex(html, r'<a href="#how-it-works"[^>]*>How it works</a>')
         self.assertIn('<section id="how-it-works"', html)
 
@@ -106,7 +106,7 @@ class LandingPageTests(TestCase):
     def test_github_link_is_underlined_without_hovering(self):
         html = self.client.get("/").content.decode()
         classes = re.search(
-            r'<a href="https://github.com/Floner1/saiprice" class="([^"]*)">GitHub</a>', html
+            r'<a href="https://github.com/Floner1/paralens" class="([^"]*)">GitHub</a>', html
         ).group(1).split()
         self.assertIn("underline", classes)
         self.assertFalse([name for name in classes if "after:" in name])
@@ -126,7 +126,7 @@ class LandingPageTests(TestCase):
     def test_title_and_meta_description(self):
         html = self.client.get("/").content.decode()
         self.assertRegex(html, r'<meta name="description" content="[^"]+">')
-        self.assertIn("<title>SaiPrice", html)
+        self.assertIn("<title>Paralens", html)
 
     def test_logo_links_home_and_residential_links_to_listings(self):
         html = self.client.get("/").content.decode()
@@ -255,12 +255,12 @@ class TourPickTests(TestCase):
         _flagged(1, posted_date=timezone.now().date() - timedelta(days=5))
         self.assertContains(self.client.get("/"), ">Days since posted or refreshed</dt><dd>5</dd>")
 
-    def test_walkthrough_shows_when_saiprice_first_saw_the_listing(self):
+    def test_walkthrough_shows_when_paralens_first_saw_the_listing(self):
         row = _flagged(1)
         seen = timezone.now() - timedelta(days=40)
         Listing.objects.filter(pk=row.pk).update(scraped_at=seen)
         self.assertContains(
-            self.client.get("/"), f"First seen by SaiPrice</dt><dd>{seen:%d/%m/%Y}</dd>"
+            self.client.get("/"), f"First seen by Paralens</dt><dd>{seen:%d/%m/%Y}</dd>"
         )
 
 
