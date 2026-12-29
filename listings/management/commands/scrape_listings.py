@@ -171,6 +171,7 @@ class Command(BaseCommand):
     # budget -- the pre-2026-08-12 behaviour.
     ldp_budget = 40
     backfill = None
+    ldp_walled = False
 
     def _enrich_from_ldp(self, item, run):
         # SRP category is provisional (vip cards can be cross-category), so
@@ -203,7 +204,7 @@ class Command(BaseCommand):
         # for every existing row even when no LDP fetch is allowed, or upsert
         # would overwrite LDP-confirmed types with the provisional SRP
         # category. Skipping is not an error; the row self-heals next run.
-        if self.ldp_budget <= 0:
+        if self.ldp_walled or self.ldp_budget <= 0:
             return
         self.ldp_budget -= 1
         response, error = fetch(item.fields["url"])
@@ -212,6 +213,7 @@ class Command(BaseCommand):
             code = "ldp_404" if error == "http_404" else f"ldp_{error}"
             self.stderr.write(f"ldp {error} for {item.fields['url']}")
             record(run, code)
+            self.ldp_walled = error in STOP_CRAWL
             return
         extras = alonhadat.parse_ldp_extras(response.text)
         if extras["soft_gone"]:

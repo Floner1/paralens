@@ -26,9 +26,12 @@ HTTP_404 = "http_404"
 HTTP_ERROR = "http_error"
 RATE_LIMITED = "rate_limited"
 
-# Per-host overrides. A host not listed here gets the 429 retry. homedy is
-# never asked twice after it says slow down.
-SITES = {"homedy.com": {"retry_429": False}}
+# Per-host overrides. A host not listed here gets the 429 retry. The listing
+# sites are never asked twice after they say slow down.
+SITES = {
+    "homedy.com": {"retry_429": False},
+    "alonhadat.com.vn": {"retry_429": False},
+}
 
 
 def fetch(url):

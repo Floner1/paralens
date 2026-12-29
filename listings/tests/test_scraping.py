@@ -1140,7 +1140,7 @@ def _sent(status_code=200, url="https://alonhadat.com.vn/x-1.html", headers=None
 
 class FetchPerSiteTests(SimpleTestCase):
     """fetch() sends one identity to every host. Only the 429 handling differs:
-    alonhadat waits and retries, homedy stops."""
+    alonhadat and homedy stop, any other host waits and retries."""
 
     ALONHADAT = "https://alonhadat.com.vn/can-ban-can-ho-chung-cu/ho-chi-minh"
     HOMEDY = "https://homedy.com/ban-can-ho-tp-ho-chi-minh"
@@ -1168,34 +1168,36 @@ class FetchPerSiteTests(SimpleTestCase):
                 self.assertEqual(sent["User-Agent"], BOT_UA)
                 self.assertEqual(sent["Accept-Language"], "vi-VN,vi;q=0.9,en-US;q=0.8,en;q=0.7")
 
-    def test_alonhadat_429_still_waits_and_retries(self):
-        responses = [_sent(429, headers={"Retry-After": "7"}), _sent()]
+    def test_an_unlisted_host_429_waits_and_retries(self):
+        responses = [_sent(429, url=self.MAISON, headers={"Retry-After": "7"}), _sent()]
         with patch.object(client.session, "get", side_effect=responses) as get:
             with patch.object(client.time, "sleep") as sleep:
-                got, error = client.fetch(self.ALONHADAT)
+                got, error = client.fetch(self.MAISON)
         self.assertIs(got, responses[1])
         self.assertIsNone(error)
         self.assertEqual(get.call_count, 2)
         self.assertEqual(sleep.call_args_list[0].args, (7.0,))
 
-    def test_alonhadat_persistent_429_gives_up_after_three(self):
-        with patch.object(client.session, "get", return_value=_sent(429)) as get:
+    def test_an_unlisted_host_persistent_429_gives_up_after_three(self):
+        with patch.object(client.session, "get", return_value=_sent(429, url=self.MAISON)) as get:
             with patch.object(client.time, "sleep"):
                 with self.assertLogs("listings.scraping.client", level="ERROR"):
-                    got, error = client.fetch(self.ALONHADAT)
+                    got, error = client.fetch(self.MAISON)
         self.assertEqual((got, error), (None, "fetch_gave_up"))
         self.assertEqual(get.call_count, 3)
 
-    def test_homedy_stops_at_the_first_429(self):
-        response = _sent(429, url=self.HOMEDY, headers={"Retry-After": "30"})
-        with patch.object(client.session, "get", return_value=response) as get:
-            with patch.object(client.time, "sleep") as sleep:
-                with self.assertLogs("listings.scraping.client", level="ERROR") as logs:
-                    got, error = client.fetch(self.HOMEDY)
-        self.assertEqual((got, error), (None, "rate_limited"))
-        self.assertEqual(get.call_count, 1)
-        sleep.assert_not_called()
-        self.assertIn("30", logs.output[-1])
+    def test_listing_sites_stop_at_the_first_429(self):
+        for url in (self.ALONHADAT, self.HOMEDY):
+            with self.subTest(url=url):
+                response = _sent(429, url=url, headers={"Retry-After": "30"})
+                with patch.object(client.session, "get", return_value=response) as get:
+                    with patch.object(client.time, "sleep") as sleep:
+                        with self.assertLogs("listings.scraping.client", level="ERROR") as logs:
+                            got, error = client.fetch(url)
+                self.assertEqual((got, error), (None, "rate_limited"))
+                self.assertEqual(get.call_count, 1)
+                sleep.assert_not_called()
+                self.assertIn("30", logs.output[-1])
 
 
 def _homedy_fixture():
@@ -1268,6 +1270,19 @@ class HomedyCrawlTests(TestCase):
             )
         self.assertEqual(run.status_counts, {"srp_rate_limited": 1})
         self.assertEqual(mock_fetch.call_count, 1)
+
+    def test_a_wall_on_a_listing_page_ends_listing_page_visits(self):
+        srp = (Mock(text=_read("alonhadat_srp_apartment.txt")), None)
+        for error in ("rate_limited", "bot_challenge"):
+            with self.subTest(error=error):
+                Listing.objects.all().delete()
+                with patch.object(alonhadat, "CATEGORY_ROOTS", APARTMENT_ROOT_ONLY):
+                    run, mock_fetch = self._run(
+                        "alonhadat", {"side_effect": [srp] + [(None, error)] * 40}, "--pages", "1"
+                    )
+                self.assertGreater(run.listings_seen, 1)
+                self.assertEqual(mock_fetch.call_count, 2)  # one search page, one listing page
+                self.assertEqual(run.status_counts[f"ldp_{error}"], 1)
 
     def test_alonhadat_wall_on_the_first_root_ends_the_run(self):
         # Four real roots: before, a walled run still asked the later ones.
