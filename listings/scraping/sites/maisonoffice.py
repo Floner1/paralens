@@ -111,24 +111,29 @@ def parse_building(html, url):
     # "Giá thuê" matches until the text is recomposed.
     soup = BeautifulSoup(unicodedata.normalize("NFC", html), "html.parser")
     notes = []
-    classes = soup.body.get("class", []) if soup.body else []
-    source_id = next((c[len("postid-"):] for c in classes if c.startswith("postid-")), None)
-    if not source_id:
+    # The WordPress post id, the same number source_id has always held.
+    link = soup.select_one('link[rel="shortlink"]')
+    post = re.search(r"\?p=(\d+)$", link.get("href", "")) if link else None
+    if not post:
         raise RequiredFieldMissing("source_id")
-    h1 = soup.select_one("aside.building-detail-head h1")
+    h1 = soup.select_one("div.detail-heading h1")
     name = h1.get_text(" ", strip=True) if h1 else ""
     if not name:
         raise RequiredFieldMissing("name")
 
-    # Scoped to div.detail-content: the editor copy in div.fulltext repeats
-    # labels like "Giá thuê" with its own, differently formatted values.
+    # Scoped to the field sections: the editor copy repeats labels like
+    # "Giá thuê" with its own, differently formatted values.
     specs = {}
-    for info in soup.select("div.detail-content div.info"):
+    for info in soup.select("section.detail-field-section li > div"):
         label, value = info.find("strong"), info.find("span")
         if label and value:
             specs.setdefault(label.get_text(" ", strip=True), value.get_text(" ", strip=True))
+    # No rows at all means the markup moved. Saving that page would overwrite
+    # every stored figure with null.
+    if not specs:
+        raise RequiredFieldMissing("specs")
 
-    meta = soup.select_one("aside.building-detail-head div.building-meta p")
+    meta = soup.select_one("div.detail-meta p")
     address = re.sub(r"\s+", " ", meta.get_text(" ", strip=True)) if meta else None
     ward = re.search(r"(?:Phường|\bP\.|Xã|Thị trấn)\s*[^,()]+", address or "", re.I)
 
@@ -163,7 +168,7 @@ def parse_building(html, url):
         notes.append("floor_area_unrecognized")
 
     return {
-        "source_id": source_id,
+        "source_id": post.group(1),
         "url": url,
         "name": name,
         "district": district,
@@ -176,5 +181,5 @@ def parse_building(html, url):
         "rent_max_usd": rent_max,
         "service_fee_usd": fee,
         "typical_floor_sqm": floor,
-        "specs_raw": specs or None,
+        "specs_raw": specs,
     }, notes

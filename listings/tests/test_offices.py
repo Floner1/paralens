@@ -4,7 +4,7 @@ from datetime import date, datetime, timezone as dt_timezone
 from decimal import Decimal
 from unittest.mock import Mock, patch
 
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
 
@@ -100,26 +100,25 @@ class ParseUsdPerSqmTests(SimpleTestCase):
                 self.assertEqual(maisonoffice.parse_usd_per_sqm(text), (None, None))
 
 
-# Trimmed from the live The One Sài Gòn page (2026-10-01): same selectors,
-# same label/value markup, plus a decoy "Giá thuê" row in the editor copy that
-# parsing must not pick up.
-BUILDING_HTML = """<html><body class="wp-singular single single-van_phong_hcm postid-30648 wp-custom-logo">
-<aside class="building-detail-head">
-<h1>The One Sài Gòn</h1>
-<div class="building-meta"><p>136-138  Lê Thị Hồng Gấm, Phường Bến Thành, (Quận 1) TP.HCM</p></div>
-</aside>
-<div class="detail-content">
-<div id="thong_so" class="box-item tab-item thong_so"><div class="tab-content"><ul>
-<li><div class="info"><strong>Hạng tòa nhà </strong><span>Hạng B</span></div></li>
-<li><div class="info"><strong>Tầng điển hình </strong><span>Diện tích 627m2/sàn</span></div></li>
-</ul></div></div>
-<div id="chi_tiet_gia" class="box-item tab-item thong_so"><div class="box-item tab-content gia_thue"><ul>
-<li><div class="info"><strong>Giá thuê </strong><span>27 - 28 usd/m2/tháng</span></div></li>
-<li><div class="info"><strong>Phí dịch vụ </strong><span>5,5 usd/m2/tháng</span></div></li>
-<li><div class="info"><strong>Đỗ ô tô </strong><span>2.500.000 vnd/xe/tháng</span></div></li>
-</ul></div></div>
-</div>
-<div class="fulltext"><table><tr><td>Giá thuê</td><td>$99 – $99/ m2</td></tr></table></div>
+# Trimmed from the live The One Sài Gòn page (2026-12-29): same selectors and
+# label/value markup. The fee and parking values are older ones, kept because
+# "5,5" covers the comma decimal. The editor copy and the nearby-building card
+# are decoys that parsing must not pick up.
+BUILDING_HTML = """<html><head><link href="https://maisonoffice.vn/?p=30648" rel="shortlink"/></head>
+<body class="maison-detail">
+<div class="detail-heading"><h1>The One Sài Gòn</h1>
+<div class="detail-meta"><p>136-138  Lê Thị Hồng Gấm, Phường Bến Thành, (Quận 1) TP.HCM </p></div></div>
+<section class="detail-field-section" id="thong_so"><div class="detail-field-columns"><ul>
+<li><span class="detail-field-icon"></span><div><strong>Hạng tòa nhà</strong><span>Hạng B</span></div></li>
+<li><span class="detail-field-icon"></span><div><strong>Tầng điển hình</strong><span>Diện tích 627m2/sàn</span></div></li>
+</ul></div></section>
+<section class="detail-field-section" id="chi_tiet_gia"><div class="detail-field-columns"><ul>
+<li><span class="detail-field-icon"></span><div><strong>Giá thuê</strong><span>27 - 28 usd/m2/tháng </span></div></li>
+<li><span class="detail-field-icon"></span><div><strong>Phí dịch vụ</strong><span>5,5 usd/m2/tháng</span></div></li>
+<li><span class="detail-field-icon"></span><div><strong>Đỗ ô tô</strong><span>2.500.000 vnd/xe/tháng</span></div></li>
+</ul></div></section>
+<div class="detail-fulltext"><ul><li><div><strong>Giá thuê</strong><span>$99 – $99/ m2</span></div></li></ul></div>
+<article class="building-item"><span class="price">$57 - $58</span></article>
 </body></html>"""
 BUILDING_URL = "https://maisonoffice.vn/cho-thue-van-phong-tphcm/quan-1/the-one-sai-gon/"
 
@@ -154,7 +153,7 @@ class ParseBuildingTests(SimpleTestCase):
 
     def test_contact_for_price_and_missing_grade_are_plain_nulls(self):
         html = BUILDING_HTML.replace("27 - 28 usd/m2/tháng", "Liên hệ").replace(
-            "<li><div class=\"info\"><strong>Hạng tòa nhà </strong><span>Hạng B</span></div></li>", ""
+            "<strong>Hạng tòa nhà</strong><span>Hạng B</span>", ""
         )
         fields, notes = maisonoffice.parse_building(html, BUILDING_URL)
         self.assertEqual((fields["rent_min_usd"], fields["rent_max_usd"]), (None, None))
@@ -227,11 +226,18 @@ class ParseBuildingTests(SimpleTestCase):
 
     def test_missing_identity_raises(self):
         with self.assertRaises(RequiredFieldMissing) as ctx:
-            maisonoffice.parse_building(BUILDING_HTML.replace("postid-30648", ""), BUILDING_URL)
+            maisonoffice.parse_building(BUILDING_HTML.replace("?p=30648", "the-one/"), BUILDING_URL)
         self.assertEqual(ctx.exception.field, "source_id")
         with self.assertRaises(RequiredFieldMissing) as ctx:
             maisonoffice.parse_building(BUILDING_HTML.replace("The One Sài Gòn", ""), BUILDING_URL)
         self.assertEqual(ctx.exception.field, "name")
+
+    def test_page_without_spec_rows_raises_instead_of_reading_as_all_null(self):
+        # Saving such a page would overwrite every stored figure with null.
+        html = BUILDING_HTML.replace("detail-field-section", "redesigned-section")
+        with self.assertRaises(RequiredFieldMissing) as ctx:
+            maisonoffice.parse_building(html, BUILDING_URL)
+        self.assertEqual(ctx.exception.field, "specs")
 
 
 HCM_SITEMAP_XML = """<?xml version="1.0" encoding="UTF-8"?>
@@ -251,7 +257,7 @@ def _fake_site(hcm_sitemap=HCM_SITEMAP_XML):
         "https://maisonoffice.vn/van_phong_hcm-sitemap1.xml": hcm_sitemap,
         "https://maisonoffice.vn/cho-thue-van-phong-tphcm/quan-1/a/": BUILDING_HTML,
         "https://maisonoffice.vn/cho-thue-van-phong-tphcm/quan-3/c/": BUILDING_HTML.replace(
-            "postid-30648", "postid-11"
+            "?p=30648", "?p=11"
         ),
     }
     fetched = []
@@ -289,6 +295,40 @@ class ScrapeOfficesCommandTests(SimpleTestCase):
         # same page body as quan-1: the district comes from the URL, never the page
         self.assertTrue(lines[1].startswith("11 | Quận 3 |"))
         self.assertIn("'parsed': 2", lines[-1])
+
+
+class ScrapeOfficesStopTests(SimpleTestCase):
+    def _run(self, parseable=()):
+        urls = [
+            f"https://maisonoffice.vn/cho-thue-van-phong-tphcm/quan-1/b{n}/" for n in range(25)
+        ]
+        sitemap = HCM_SITEMAP_XML.split("<url>")[0] + "".join(
+            f"<url><loc>{url}</loc></url>" for url in urls
+        ) + "</urlset>"
+        fetched = []
+
+        def fake_fetch(url):
+            fetched.append(url)
+            if url == maisonoffice.SITEMAP_INDEX:
+                body = SITEMAP_INDEX
+            elif url.endswith(".xml"):
+                body = sitemap
+            else:
+                body = BUILDING_HTML if urls.index(url) in parseable else "<html></html>"
+            return Mock(text=body, content=body.encode()), None
+
+        self.out = io.StringIO()
+        with patch.object(scrape_offices, "fetch", side_effect=fake_fetch):
+            call_command("scrape_offices", "--dry-run", stdout=self.out, stderr=io.StringIO())
+        return [url for url in fetched if url in urls]
+
+    def test_stops_when_the_first_20_buildings_all_fail_to_parse(self):
+        with self.assertRaisesMessage(CommandError, "first 20 buildings"):
+            self._run()
+        self.assertEqual(self.out.getvalue().count("summary:"), 1)
+
+    def test_one_parsed_building_among_the_first_20_keeps_the_run_going(self):
+        self.assertEqual(len(self._run(parseable={19})), 25)
 
 
 def _fields(**overrides):

@@ -10,6 +10,9 @@ from listings.scraping.client import fetch
 from listings.scraping.parsers import RequiredFieldMissing
 from listings.scraping.sites import maisonoffice
 
+# This many parse failures with nothing parsed means the markup changed.
+STOP_AFTER = 20
+
 
 def save_building(fields):
     """Upsert one building; True if it was new.
@@ -88,6 +91,12 @@ class Command(BaseCommand):
             except RequiredFieldMissing as exc:
                 counts["required_field_missing"] += 1
                 self.stderr.write(f"skipped {url}: {exc}")
+                if counts["required_field_missing"] == STOP_AFTER and not counts["parsed"]:
+                    self.stdout.write(f"summary: {dict(counts)}")
+                    raise CommandError(
+                        f"stopping: the first {STOP_AFTER} buildings all failed to parse, "
+                        "the page markup has likely changed"
+                    )
                 continue
             try:
                 fields["source_modified_at"] = datetime.fromisoformat(lastmod) if lastmod else None
