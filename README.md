@@ -28,7 +28,7 @@ In development. Build started July 2026.
 | Scraper (homedy.com, secondary) | Runs on the same schedule, first 10 search pages of apartments for sale. Feeds the district medians on `/districts/`. Hidden from the listing pages and the API. Never delists. |
 | Scraper (batdongsan.com.vn) | Manual fallback only, Cloudflare blocks automation |
 | Scraper (maisonoffice.vn, offices) | `scrape_offices`. Runs on the same schedule, Mondays only. Feeds `/offices/`. |
-| Database (Postgres) | Live: `Listing`, `Agent`, `PriceHistory`, `ScrapeRun`, `ScoringRun`, `DistrictSnapshot`, `OfficeBuilding`, `OfficeRentHistory` |
+| Database (Postgres) | Live: `Listing`, `Agent`, `PriceHistory`, `ScrapeRun`, `ScoringRun`, `DistrictSnapshot`, `OfficeBuilding`, `OfficeRentHistory`, `OfficeSighting` |
 | Django backend + API | `GET /api/listings/` and `GET /api/listings/<id>/` live, alonhadat listings only |
 | Frontend dashboard | Listing list with filters (district, property type, flags, price, price changed, search), detail page, `/districts/`, `/offices/` live, `/health/` for staff only (Tailwind, paginated) |
 | ML price model | Trained (random forest, log-price target). `predicted_price` set on active alonhadat apartments and villas for sale by `score_listings` |
@@ -111,7 +111,7 @@ There are no user accounts, so the Django admin is the only login. The pages and
 
 The admin path comes from the `ADMIN_URL` environment variable and defaults to `admin/`. Give it a trailing slash and no leading slash, like `your-admin-path/`. Render sets it, which moves the live admin off the default path.
 
-Public pages show no agent name and no phone number. Paralens does not store agent names or phone numbers.
+Paralens does not store agent or seller names or phone numbers as separate fields, and public pages show no separate agent details. A name typed into a listing's title, address, description, property details, project name or web address may still appear.
 
 ## Tech stack
 
