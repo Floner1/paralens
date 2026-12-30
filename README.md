@@ -80,7 +80,7 @@ Anonymous requests are limited to 60 per hour. Past that the API returns HTTP 42
 
 Filters: `district`, `property_type`, `listing_intent`, `min_price`, `max_price`, `min_area`, `max_area`, `is_anomaly`, `district_id`. alonhadat gives no district id, so `district_id` matches nothing today. Use `district`.
 
-Orderable by any stored field, `?ordering=price` or `?ordering=-price`. For the computed days on market, use `?sort_by=days_on_market` (or `-days_on_market`). `price_display` is not orderable, so order by `price`.
+Orderable by any stored field the API returns, `?ordering=price` or `?ordering=-price`. For the computed days on market, use `?sort_by=days_on_market` (or `-days_on_market`). `price_display` is not orderable, so order by `price`.
 
 `GET /api/listings/<id>/`: single listing detail, active alonhadat listings only.
 

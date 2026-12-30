@@ -289,6 +289,15 @@ class ListingDetailTests(ApiTestCase):
         )
         self.assertNotIn("agent", row)
 
+    def test_seller_content_not_exposed(self):
+        # The listing text, photo links and coordinates belong to the source
+        # site and the person who posted them, so the API does not republish them.
+        hidden = {"specs_raw", "description", "images", "video_url", "map_lat", "map_lng"}
+        row = self.client.get("/api/listings/").json()["results"][0]
+        detail = self.client.get(f"/api/listings/{self.listing.pk}/").json()
+        self.assertEqual(hidden & row.keys(), set())
+        self.assertEqual(hidden & detail.keys(), set())
+
     def test_null_district_is_served_as_null(self):
         # homedy rows whose district label maps to nothing are stored with
         # district=None, so the API must serve them, not 500 on them.
