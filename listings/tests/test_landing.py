@@ -13,9 +13,9 @@ from listings.tests.test_models import _make_listing as _make_any_listing
 from listings.tests.test_office_analytics import _save as _save_building
 
 ERROR_SENTENCE = (
-    "Across 20 test splits, its median error averaged 22.0%, against 23.8% for "
-    "the district's median price per m² times the floor area (figures as of 19 "
-    "December 2026). This measures distance from asking prices. It does not "
+    "Across 20 test splits, its median error averaged 21.8%, against 24.8% for "
+    "the district's median price per m² times the floor area (figures as of 2 "
+    "January 2027). This measures distance from asking prices. It does not "
     "measure property value."
 )
 GAP = {"price_gap": {"triggered": True, "value": 0.4}}

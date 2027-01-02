@@ -45,11 +45,10 @@ def model_fingerprint():
 def _predictions(statuses):
     """{listing id: predicted whole VND} for the rows the model can score.
 
-    The filters are the model's requirements, not a policy choice.
-    `features.listing_age` has no null fallback, so a null posted_date reaches
-    sklearn as NaN and raises; the fit is sale-only because rent prices are
-    monthly totals (ml/dataset.py). A null district needs no filter --
-    `district_median_price` falls back to the train-wide median.
+    The filters are the model's requirements, not a policy choice. The fit is
+    sale-only because rent prices are monthly totals (ml/dataset.py). A
+    null district needs no filter -- `district_median_price` falls back to the
+    train-wide median.
 
     The two domain caps are imported from `dataset`, not restated, so scoring
     can never outgrow the set the model was fit on. Past them a random forest
@@ -64,10 +63,9 @@ def _predictions(statuses):
             listing_intent="sale",
             property_type__in=PREDICTED_TYPES,
             area_sqm__gt=0,
-            posted_date__isnull=False,
         )
         .exclude(Q(area_sqm__gt=MAX_AREA_SQM) | Q(bedrooms__gt=MAX_BEDROOMS))
-        .values("id", "district", "property_type", "area_sqm", "posted_date")
+        .values("id", "district", "property_type", "area_sqm")
     )
     # Also keeps an empty run from loading the 7.5 MB pickle for nothing.
     if not rows:
@@ -181,8 +179,8 @@ class Command(BaseCommand):
                     fields += ["predicted_price", "predicted_at"]
                 elif model_ran and listing.predicted_price is not None:
                     # predicted_price is current-state output. A row that
-                    # left the population (area re-parsed past the cap,
-                    # posted_date nulled by a markup change) must not keep the
+                    # left the population (area re-parsed past the cap, or its
+                    # type corrected to one the model skips) must not keep the
                     # last run's number as though the model still stands behind it.
                     listing.predicted_price = listing.predicted_at = None
                     fields += ["predicted_price", "predicted_at"]

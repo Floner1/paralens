@@ -27,9 +27,10 @@ SCRAPE_RUN_SOURCE_CHOICES = [
 # medians only. Here rather than in district_analytics, which imports ml.dataset.
 PUBLIC_SOURCES = ("alonhadat",)
 
-# The model has a villa column and treats everything else as an apartment, so
-# a house or land row would get an apartment's price and pool into the
-# price_gap percentile. Add a type here only after a retrain that knows it.
+# A house has no column in the model, so it would get an apartment's price and
+# pool into the price_gap percentile. Land has a column since the 2027-01-02
+# fit, from 77 training rows, and its own error has not been measured. Add a
+# type here only after a retrain that knows it and a check of its error.
 PREDICTED_TYPES = ("apartment", "villa")
 
 

@@ -27,13 +27,13 @@ def load():
     return pickle.loads(MODEL_PATH.read_bytes())
 
 
-def predict(frame, as_of=None):
+def predict(frame):
     """Predicted price in whole VND, one per row of `frame`.
 
-    `frame` holds raw listing columns -- district, property_type, area_sqm,
-    posted_date -- not model features; `_design` derives those. The fit was on
-    log(price), so exp() is the back-transform, which also makes each value a
-    conditional median rather than a mean (train.py's module docstring).
+    `frame` holds raw listing columns -- district, property_type, area_sqm --
+    not model features; `_design` derives those. The fit was on log(price), so
+    exp() is the back-transform, which also makes each value a conditional
+    median rather than a mean (train.py's module docstring).
     """
     # imported here, not at module scope, because train.py reaches
     # dataset.py -> listings.models, which would make this module unimportable
@@ -44,7 +44,6 @@ def predict(frame, as_of=None):
     X = _design(
         frame,
         bundle["district_stats"],
-        as_of,
         columns=bundle["model"].feature_names_in_,
     )
     return np.exp(bundle["model"].predict(X))
@@ -63,22 +62,16 @@ if __name__ == "__main__":  # python -m listings.ml.predict
     assert sorted(bundle) == ["district_stats", "model", "model_type"], sorted(bundle)
     assert bundle["model_type"] == "random_forest", bundle["model_type"]
 
-    # Pinned against the committed artifact, computed 2026-12-19 from
+    # Pinned against the committed artifact, computed 2027-01-02 from
     # train._design plus the bundle directly, independently of this module.
     # Not an accuracy claim -- it fails if the design matrix, the fitted column
-    # order, the exp() back-transform or as_of handling drift, which is what a
-    # loader can actually get wrong. The held-out median error this model won
-    # on is not stored in the bundle, and the split behind it is
-    # unreconstructable: the cleaned set was 2,629 rows at fit time and changes
-    # with every scrape and delisting, so a fixed random_state no longer
-    # selects the same test rows.
+    # order or the exp() back-transform drift, which is what a loader can
+    # actually get wrong. The held-out median error this model won on is not
+    # stored in the bundle, and the split behind it is unreconstructable: the
+    # cleaned set was 2,884 rows at fit time and changes with every scrape and
+    # delisting, so a fixed random_state no longer selects the same test rows.
     #
-    # posted_date sits 14 days before as_of deliberately. The largest fitted
-    # listing_age split threshold is 176 days (99th percentile 148, measured
-    # 2026-12-19), and a sample older than that stops responding to as_of,
-    # which would leave as_of drift undetectable.
-    #
-    # Repinned 2026-12-19 for the 2,629-row retrain (was the 2,045-row fit).
+    # Repinned 2027-01-02 for the 2,884-row retrain (was the 2,629-row fit).
     # The values move on every retrain by construction; a mismatch after one is
     # expected, a mismatch without one is the failure this guards against.
     rows = pd.DataFrame(
@@ -87,12 +80,11 @@ if __name__ == "__main__":  # python -m listings.ml.predict
                 "district": "Quận 7",
                 "property_type": "apartment",
                 "area_sqm": area,
-                "posted_date": pd.Timestamp("2026-07-15"),
             }
             for area in (70.0, 150.0)
         ]
     )
-    small, large = predict(rows, as_of=pd.Timestamp("2026-07-29"))
-    assert math.isclose(small, 4_854_498_274.534668, rel_tol=1e-9), small
-    assert math.isclose(large, 9_713_886_225.685354, rel_tol=1e-9), large
+    small, large = predict(rows)
+    assert math.isclose(small, 4_287_013_884.3391447, rel_tol=1e-9), small
+    assert math.isclose(large, 13_706_108_323.623554, rel_tol=1e-9), large
     print(f"ok  70sqm={small:,.0f} VND  150sqm={large:,.0f} VND")

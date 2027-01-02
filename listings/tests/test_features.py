@@ -1,5 +1,3 @@
-from datetime import date
-
 import pandas as pd
 from django.test import SimpleTestCase
 
@@ -7,7 +5,6 @@ from listings.ml.features import (
     MIN_DISTRICT_ROWS,
     district_median_price,
     fit_district_stats,
-    listing_age,
 )
 
 # Q1 is thick enough (11 rows) to keep its own median of 2.0. Q7 has a single
@@ -23,12 +20,6 @@ TRAIN = pd.DataFrame(
 # Row 0 is priced far outside its train district, row 1 is a district train
 # never saw. Both exist to prove the test frame cannot move its own statistic.
 TEST = pd.DataFrame({"district": ["Q1", "Q9"], "price": [999.0, 5.0]})
-
-
-class ListingAgeTests(SimpleTestCase):
-    def test_days_between_posted_date_and_as_of(self):
-        df = pd.DataFrame({"posted_date": [date(2026, 1, 1), date(2026, 6, 30)]})
-        self.assertEqual(list(listing_age(df, as_of="2026-07-01")), [181, 1])
 
 
 class DistrictMedianPriceTests(SimpleTestCase):

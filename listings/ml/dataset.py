@@ -117,19 +117,12 @@ def build_training_rows(queryset=None):
         Q(district__isnull=True) | Q(district="") | Q(property_type="")
     )
 
-    # listing_age is computed from posted_date with no fallback, so a null here
-    # reaches the model as NaN and sklearn raises at .fit(). Counted separately
-    # from the other drops because the scraper warns on a fleet-wide null here
-    # -- a spike in this counter and that warning share one root cause.
-    dated = complete.filter(posted_date__isnull=False)
+    units = complete.exclude(Q(area_sqm__gt=MAX_AREA_SQM) | Q(bedrooms__gt=MAX_BEDROOMS))
 
-    units = dated.exclude(Q(area_sqm__gt=MAX_AREA_SQM) | Q(bedrooms__gt=MAX_BEDROOMS))
-
-    total, n_sale, n_complete, n_dated, n_units = (
+    total, n_sale, n_complete, n_units = (
         qs.count(),
         sale.count(),
         complete.count(),
-        dated.count(),
         units.count(),
     )
 
@@ -141,7 +134,6 @@ def build_training_rows(queryset=None):
         "area_sqm",
         "district",
         "property_type",
-        "posted_date",
     )
     for row in units.order_by("id").values(*fields):
         # An exact repost under a fresh source_id stays a distinct Listing by
@@ -169,9 +161,6 @@ def build_training_rows(queryset=None):
                 "property_type": row["property_type"],
                 "area_sqm": float(row["area_sqm"]),
                 "price": float(row["price"]),
-                # Not a FEATURE. Raw input to the listing_age feature, carried
-                # through like `id` so the trainer has one source for the set.
-                "posted_date": row["posted_date"],
             }
         )
 
@@ -188,8 +177,7 @@ def build_training_rows(queryset=None):
         "rows_before": total,
         "dropped_not_sale": total - n_sale,
         "dropped_missing_or_nonpositive": n_sale - n_complete,
-        "dropped_missing_posted_date": n_complete - n_dated,
-        "dropped_whole_building": n_dated - n_units,
+        "dropped_whole_building": n_complete - n_units,
         "dropped_duplicate": n_units - len(seen),
         "dropped_same_price_area_district": len(seen) - n_deduped,
         **implausible,

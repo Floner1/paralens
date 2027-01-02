@@ -321,9 +321,8 @@ class AnomalyScoredAtTests(TestCase):
 class PredictionTests(TestCase):
     """score_listings runs the committed model over the rows it can score.
 
-    Population is forced by the model, not chosen: listing_age has no null
-    fallback so a null posted_date reaches sklearn as NaN, and the fit was
-    sale-only because rent prices are monthly (ml/dataset.py).
+    Population is forced by the model, not chosen: the fit was sale-only
+    because rent prices are monthly (ml/dataset.py).
     """
 
     def _eligible(self, source_id, **overrides):
@@ -363,12 +362,18 @@ class PredictionTests(TestCase):
         self.assertIsNone(listing.predicted_price)
         self.assertIsNone(listing.predicted_at)
 
-    def test_skips_listing_without_posted_date(self):
-        listing = self._eligible("pr5", posted_date=None)
+    def test_posted_date_does_not_change_the_estimate(self):
+        today = timezone.localdate()
+        listings = [
+            self._eligible("pr5a", posted_date=None),
+            self._eligible("pr5b", posted_date=today),
+            self._eligible("pr5c", posted_date=today - timedelta(days=90)),
+        ]
         _score()
-        listing.refresh_from_db()
-        self.assertIsNone(listing.predicted_price)
-        self.assertIsNone(listing.predicted_at)
+        for listing in listings:
+            listing.refresh_from_db()
+        self.assertIsNotNone(listings[0].predicted_price)
+        self.assertEqual(len({r.predicted_price for r in listings}), 1)
 
     def test_skips_rent_listing(self):
         listing = self._eligible("pr6", listing_intent="rent")
@@ -573,8 +578,8 @@ class ModelFailureDoesNotWipePredictionsTests(TestCase):
     """
 
     def test_load_failure_leaves_existing_predictions_intact(self):
-        # area_sqm + posted_date are required for the row to reach the model at
-        # all; without them _predictions returns early and load() never runs.
+        # area_sqm is required for the row to reach the model at all;
+        # without it _predictions returns early and load() never runs.
         listing = _make_listing(
             source_id="mw1", url="https://alonhadat.com.vn/mw1.html",
             images=["a.jpg"], area_sqm=Decimal("70"),

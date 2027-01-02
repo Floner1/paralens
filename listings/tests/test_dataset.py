@@ -62,7 +62,6 @@ class BuildTrainingRowsTests(TestCase):
                 "rows_before": 8,
                 "dropped_not_sale": 1,
                 "dropped_missing_or_nonpositive": 4,
-                "dropped_missing_posted_date": 0,
                 "dropped_whole_building": 2,
                 "dropped_duplicate": 0,
                 "dropped_same_price_area_district": 0,
@@ -70,16 +69,12 @@ class BuildTrainingRowsTests(TestCase):
             },
         )
 
-    def test_drops_listing_with_null_posted_date(self):
-        # listing_age has no fallback: a null date becomes NaN and sklearn
-        # raises at .fit(). A label rename on the source
-        # nulls this field fleet-wide, so this is a live failure mode.
-        _listing("clean")
-        _listing("nodate", posted_date=None)
-        rows, stats = build_training_rows()
-        self.assertEqual(stats["dropped_missing_posted_date"], 1)
-        self.assertEqual(len(rows), 1)
-        self.assertEqual([r["id"] for r in rows], [rows[0]["id"]])
+    def test_keeps_listing_with_null_posted_date(self):
+        # The model reads no date, so a date label renamed on the source must
+        # not shrink the training set.
+        undated = _listing("nodate", posted_date=None)
+        rows, _ = build_training_rows()
+        self.assertEqual([r["id"] for r in rows], [undated.id])
 
     def test_drops_repost_duplicates_keeping_first_seen(self):
         first = _listing("orig", title="Same unit")
@@ -108,18 +103,11 @@ class BuildTrainingRowsTests(TestCase):
         rows, _ = build_training_rows()
         self.assertEqual(sorted(r["id"] for r in rows), sorted([small.id, large.id]))
 
-    def test_carries_posted_date_for_the_listing_age_feature(self):
-        _listing("dated", posted_date=date(2026, 6, 13))
-        rows, _ = build_training_rows()
-        self.assertEqual(rows[0]["posted_date"], date(2026, 6, 13))
-
     def test_no_nulls_in_any_model_column(self):
         _listing("clean")
         _listing("nullarea", area_sqm=None)
         rows, _ = build_training_rows()
-        # posted_date is not a FEATURE but listing_age is computed from it, so a
-        # null here reaches the model just the same.
-        for column in FEATURES + (TARGET, "posted_date"):
+        for column in FEATURES + (TARGET,):
             self.assertFalse(any(row[column] is None for row in rows), column)
 
 

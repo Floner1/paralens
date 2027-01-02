@@ -1,6 +1,5 @@
 import math
 import pickle
-from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import mock
@@ -28,17 +27,15 @@ SAMPLE = pd.DataFrame(
             "district": "Quận 7",
             "property_type": "apartment",
             "area_sqm": 70.0,
-            "posted_date": date(2026, 6, 1),
         }
     ]
 )
 
 
-def _predict(bundle, frame, as_of="2026-07-29"):
+def _predict(bundle, frame):
     X = _design(
         frame,
         bundle["district_stats"],
-        pd.Timestamp(as_of),
         columns=bundle["model"].feature_names_in_,
     )
     return np.exp(bundle["model"].predict(X))
@@ -64,7 +61,6 @@ def _twin_rows():
             "property_type": "apartment",
             "area_sqm": 50.0 + group,
             "price": 3e9 + group * 1e8,
-            "posted_date": date(2026, 6, 1),
         }
         for group in range(10)
         for i in range(3)
@@ -124,12 +120,11 @@ class ScoreFrameEncodingTests(SimpleTestCase):
             ]
         )
         stats = fit_district_stats(train_df)
-        as_of = pd.Timestamp("2026-07-29")
-        columns = list(_design(train_df, stats, as_of).columns)
+        columns = list(_design(train_df, stats).columns)
         types = [c for c in columns if c.startswith("property_type_")]
         self.assertTrue(types, "no property_type dummies in the fitted columns")
         one = SAMPLE.assign(property_type=types[0].removeprefix("property_type_"))
-        X = _design(one, stats, as_of, columns=columns)
+        X = _design(one, stats, columns=columns)
         self.assertEqual(list(X.columns), columns)
         self.assertEqual(X[types[0]].iloc[0], 1.0)
 
@@ -145,7 +140,6 @@ class TrainTests(TestCase):
                 price=3_000_000_000 + i * 100_000_000,
                 area_sqm=50 + i,
                 district="Quận 7",
-                posted_date=date(2026, 6, 1),
             )
 
     def _train(self):
@@ -173,6 +167,15 @@ class TrainTests(TestCase):
         expected, _ = _grouped_split(df)
         pd.testing.assert_frame_equal(
             bundle["district_stats"], fit_district_stats(expected)
+        )
+
+    def test_posted_date_is_not_a_model_input(self):
+        # The source resets it on a refresh, which moved a flat's estimate
+        # with nothing about the flat changed.
+        columns = self._train()[1]["model"].feature_names_in_
+        self.assertEqual(
+            [c for c in columns if not c.startswith("property_type_")],
+            ["area_sqm", "district_median_price"],
         )
 
     def test_raw_district_is_not_a_model_input(self):
@@ -203,7 +206,6 @@ class RandomForestTests(TestCase):
                 price=3_000_000_000 + i * 100_000_000,
                 area_sqm=50 + i,
                 district="Quận 7",
-                posted_date=date(2026, 6, 1),
             )
 
     def _train(self):
@@ -224,13 +226,12 @@ class RandomForestTests(TestCase):
         committed model.pkl may hold either candidate, so this can't rely on
         the pickled bundle to exercise random forest specifically.
         """
-        as_of = pd.Timestamp("2026-07-29")
         df = pd.DataFrame(build_training_rows()[0])
         train_df, _ = train_test_split(
             df, test_size=TEST_SIZE, random_state=RANDOM_STATE
         )
         stats = fit_district_stats(train_df)
-        X_train = _design(train_df, stats, as_of)
+        X_train = _design(train_df, stats)
 
         model = RandomForestRegressor(random_state=RANDOM_STATE)
         model.fit(X_train, np.log(train_df["price"]))
@@ -238,7 +239,7 @@ class RandomForestTests(TestCase):
         pair = pd.DataFrame(
             [{**SAMPLE.iloc[0].to_dict(), "area_sqm": a} for a in (50.0, 150.0)]
         )
-        X_pair = _design(pair, stats, as_of, columns=X_train.columns)
+        X_pair = _design(pair, stats, columns=X_train.columns)
         small, large = np.exp(model.predict(X_pair))
         self.assertGreater(large, small)
 
@@ -324,7 +325,7 @@ class GroupedSplitTests(SimpleTestCase):
         with mock.patch(
             "listings.ml.train.build_training_rows", return_value=(rows, {})
         ), TemporaryDirectory() as tmp:
-            return train(model_path=Path(tmp) / "model.pkl", as_of="2026-07-29")
+            return train(model_path=Path(tmp) / "model.pkl")
 
     def test_no_price_area_district_group_straddles_the_split(self):
         rows = _twin_rows()
@@ -346,7 +347,7 @@ class GroupedSplitTests(SimpleTestCase):
             "listings.ml.train.build_training_rows", return_value=(_twin_rows(), {})
         ), TemporaryDirectory() as tmp:
             path = Path(tmp) / "model.pkl"
-            metrics = train(model_path=path, as_of="2026-07-29")
+            metrics = train(model_path=path)
             bundle = pickle.loads(path.read_bytes())
         self.assertEqual(metrics["winner"], "random_forest")
         self.assertIsInstance(bundle["model"], RandomForestRegressor)

@@ -17,6 +17,11 @@ where `price` is the unknown being predicted (and is null outright for a
 "Thỏa thuận" listing). Do not reintroduce it as a model input. As a dashboard
 anomaly stat it would be perfectly sound -- that is an anomaly-rule decision,
 not a feature-engineering one.
+
+A `listing_age` feature (days since `posted_date`) was removed on 2027-01-02.
+alonhadat resets that date when a seller refreshes the post, so the same flat's
+estimate moved by billions of VND with nothing about the flat changed. On 20
+repeated splits the median error was the same with it and without it.
 """
 
 import pandas as pd
@@ -27,12 +32,6 @@ import pandas as pd
 # copy of the target for the thinnest districts. Districts stay in the index
 # either way; only the value changes.
 MIN_DISTRICT_ROWS = 10
-
-
-def listing_age(df, as_of=None):
-    """Days from `posted_date` to `as_of`. Row-level, no group statistic."""
-    as_of = pd.Timestamp.today().normalize() if as_of is None else pd.Timestamp(as_of)
-    return (as_of - pd.to_datetime(df["posted_date"])).dt.days
 
 
 def fit_district_stats(train):

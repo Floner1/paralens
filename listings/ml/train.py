@@ -24,7 +24,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from listings.ml.dataset import build_training_rows
-from listings.ml.features import district_median_price, fit_district_stats, listing_age
+from listings.ml.features import district_median_price, fit_district_stats
 
 # Shared with notebooks/feature_engineering.ipynb. Its leak audit ran on a
 # plain row split; train() groups its split, so the two pick different rows.
@@ -34,12 +34,11 @@ TEST_SIZE = 0.2
 MODEL_PATH = Path(__file__).resolve().parent / "model.pkl"
 
 
-def _design(frame, stats, as_of, columns=None):
+def _design(frame, stats, columns=None):
     """Model matrix. Pass the fitted `columns` whenever `frame` is not train."""
     numeric = pd.DataFrame(
         {
             "area_sqm": frame["area_sqm"],
-            "listing_age": listing_age(frame, as_of),
             "district_median_price": district_median_price(frame, stats),
         },
         index=frame.index,
@@ -73,11 +72,10 @@ def _score(model, X_test, actual):
     }
 
 
-def train(model_path=MODEL_PATH, as_of=None):
+def train(model_path=MODEL_PATH):
     """Fit both candidates on one shared split, pickle whichever
     wins on held-out median APE, return both models' metrics plus the verdict.
     """
-    as_of = pd.Timestamp.now() if as_of is None else pd.Timestamp(as_of)
     df = pd.DataFrame(build_training_rows()[0])
     # Rows sharing (price, area, district) stay on one side, so no test row is
     # scored against its own copy in train. The builder already collapses these;
@@ -95,8 +93,8 @@ def train(model_path=MODEL_PATH, as_of=None):
     # into the district median it is scored against (features.py docstring).
     stats = fit_district_stats(train_df)
 
-    X_train = _design(train_df, stats, as_of)
-    X_test = _design(test_df, stats, as_of, columns=X_train.columns)
+    X_train = _design(train_df, stats)
+    X_test = _design(test_df, stats, columns=X_train.columns)
     y_train_log = np.log(train_df["price"])
     actual = test_df["price"].to_numpy()
 
