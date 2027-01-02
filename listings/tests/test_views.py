@@ -184,6 +184,39 @@ class EstimateWarningTests(TestCase):
         self.assertNotContains(response, "Model estimate")
 
 
+class EstimateLimitLinesTests(TestCase):
+    LINES = (
+        "In testing, half of our estimates were about 22% or more away from the asking price.",
+        "The model does not read the project name or the sale terms.",
+    )
+
+    def _page(self, n, **fields):
+        listing = _make_listing(source_id=f"el{n}", url=f"https://alonhadat.com.vn/el{n}.html", **fields)
+        return self.client.get(f"/listing/{listing.pk}/")
+
+    def test_both_lines_show_under_an_estimate(self):
+        for n, property_type in enumerate(("apartment", "villa")):
+            with self.subTest(property_type=property_type):
+                html = self._page(
+                    n, property_type=property_type, predicted_price=9_000_000_000
+                ).content.decode()
+                self.assertRegex(
+                    html, r">9 tỷ</p>\s*<p[^>]*>" + r"</p>\s*<p[^>]*>".join(map(re.escape, self.LINES))
+                )
+
+    def test_lines_are_absent_without_an_estimate(self):
+        # The last two hold an old stored estimate the page does not show.
+        for n, fields in enumerate([
+            {"predicted_price": None},
+            {"property_type": "land", "predicted_price": 9_000_000_000},
+            {"area_sqm": MAX_AREA_SQM + 1, "predicted_price": 9_000_000_000},
+        ]):
+            with self.subTest(fields=fields):
+                response = self._page(n, **fields)
+                for line in self.LINES:
+                    self.assertNotContains(response, line)
+
+
 class NoEstimateTextTests(TestCase):
     """Only the types the model prices can be waiting for an estimate."""
 
